@@ -606,6 +606,8 @@ public class Config {
                         "开启后，普通蛋扔出不再随机孵出幼崽；受精蛋无论是否开启扔出都不孵化。",
                         "When enabled, normal eggs no longer randomly hatch when thrown;",
                         "fertilized eggs never hatch when thrown regardless of this setting.",
+                        "对所有模组的蛋投射物生效（含原版鸡蛋与其它模组自定义蛋）。",
+                        "Applies to egg projectiles from every mod, not just the vanilla egg.",
                         "Default: true / 默认：true"
                 )
                 .define("blockNormalEggHatching", true);
