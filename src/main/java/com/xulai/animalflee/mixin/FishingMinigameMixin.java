@@ -76,6 +76,46 @@ public abstract class FishingMinigameMixin implements FishingMinigameHook {
     }
 
     @Override
+    public boolean animalflee$tryOpenMinigame(ItemStack rod, List<ItemStack> loot, LootParams params) {
+        if (this.animalflee$minigameActive || loot == null || loot.isEmpty() || !Config.FISHING_MINIGAME_ENABLED.get()) {
+            return false;
+        }
+        FishingHook hook = (FishingHook) (Object) this;
+        if (!(hook.level() instanceof ServerLevel serverLevel)) {
+            return false;
+        }
+        if (!(hook.getPlayerOwner() instanceof ServerPlayer player)) {
+            return false;
+        }
+        this.animalflee$minigameActive = true;
+        this.animalflee$minigameStartTick = hook.tickCount;
+        this.animalflee$minigameLoot = loot;
+        this.animalflee$minigameParams = params;
+        this.animalflee$minigameRod = rod;
+        this.animalflee$minigameTargetFish = FishPopulationHandler.pickFishNearby(serverLevel, hook.blockPosition());
+        this.nibble = Integer.MAX_VALUE;
+        FishingMinigameServerHandler.begin(player, hook);
+        return true;
+    }
+
+    @Override
+    public boolean animalflee$isMinigameActive() {
+        return this.animalflee$minigameActive;
+    }
+
+    @Override
+    public void animalflee$tickMinigameTimeout() {
+        if (!this.animalflee$minigameActive) {
+            return;
+        }
+        FishingHook hook = (FishingHook) (Object) this;
+        int limit = Config.FISHING_MINIGAME_SECONDS.get() * 20 + 200;
+        if (hook.tickCount - this.animalflee$minigameStartTick > limit) {
+            animalflee$finishMinigame(FishingMinigameResult.FAIL);
+        }
+    }
+
+    @Override
     public void animalflee$finishMinigame(FishingMinigameResult result) {
         if (!this.animalflee$minigameActive) {
             return;
@@ -172,36 +212,14 @@ public abstract class FishingMinigameMixin implements FishingMinigameHook {
         LootParams params = this.animalflee$capturedParams;
         this.animalflee$capturedLoot = null;
         this.animalflee$capturedParams = null;
-        if (this.animalflee$minigameActive || loot == null || loot.isEmpty() || !Config.FISHING_MINIGAME_ENABLED.get()) {
-            return;
+        if (animalflee$tryOpenMinigame(stack, loot, params)) {
+            FishingHook hook = (FishingHook) (Object) this;
+            cir.setReturnValue(hook.onGround() ? 2 : 1);
         }
-        FishingHook hook = (FishingHook) (Object) this;
-        if (!(hook.level() instanceof ServerLevel serverLevel)) {
-            return;
-        }
-        if (!(hook.getPlayerOwner() instanceof ServerPlayer player)) {
-            return;
-        }
-        this.animalflee$minigameActive = true;
-        this.animalflee$minigameStartTick = hook.tickCount;
-        this.animalflee$minigameLoot = loot;
-        this.animalflee$minigameParams = params;
-        this.animalflee$minigameRod = stack;
-        this.animalflee$minigameTargetFish = FishPopulationHandler.pickFishNearby(serverLevel, hook.blockPosition());
-        this.nibble = Integer.MAX_VALUE;
-        FishingMinigameServerHandler.begin(player, hook);
-        cir.setReturnValue(hook.onGround() ? 2 : 1);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void animalflee$timeoutMinigame(CallbackInfo ci) {
-        if (!this.animalflee$minigameActive) {
-            return;
-        }
-        FishingHook hook = (FishingHook) (Object) this;
-        int limit = Config.FISHING_MINIGAME_SECONDS.get() * 20 + 200;
-        if (hook.tickCount - this.animalflee$minigameStartTick > limit) {
-            this.animalflee$finishMinigame(FishingMinigameResult.FAIL);
-        }
+        animalflee$tickMinigameTimeout();
     }
 }
