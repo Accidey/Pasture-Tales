@@ -3,6 +3,7 @@ package com.xulai.animalflee.mixin;
 import com.xulai.animalflee.Config;
 import com.xulai.animalflee.logic.FishConsumptionHandler;
 import com.xulai.animalflee.logic.FishPopulationHandler;
+import com.xulai.animalflee.logic.FishingMinigameFallback;
 import com.xulai.animalflee.logic.FishingMinigameHook;
 import com.xulai.animalflee.logic.FishingMinigameResult;
 import com.xulai.animalflee.logic.FishingMinigameServerHandler;
@@ -85,6 +86,9 @@ public abstract class FishingMinigameMixin implements FishingMinigameHook {
             return false;
         }
         if (!(hook.getPlayerOwner() instanceof ServerPlayer player)) {
+            return false;
+        }
+        if (FishingMinigameFallback.hasSession(player)) {
             return false;
         }
         this.animalflee$minigameActive = true;

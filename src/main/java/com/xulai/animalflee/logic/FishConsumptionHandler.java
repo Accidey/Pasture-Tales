@@ -17,6 +17,9 @@ public class FishConsumptionHandler {
 
     @SubscribeEvent
     public static void onItemFished(ItemFishedEvent event) {
+        if (FishingMinigameFallback.hasSession(event.getEntity())) {
+            return;
+        }
         if (!FishPopulationHandler.containsFishItem(event.getDrops())) {
             return;
         }

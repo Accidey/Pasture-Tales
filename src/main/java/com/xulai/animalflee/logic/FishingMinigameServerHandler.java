@@ -20,26 +20,46 @@ public final class FishingMinigameServerHandler {
 
     public static void begin(ServerPlayer player, FishingHook hook) {
         ACTIVE_HOOKS.put(player.getUUID(), hook.getUUID());
+        sendOpen(player);
+    }
+
+    public static void beginGeneric(ServerPlayer player) {
+        sendOpen(player);
+    }
+
+    public static boolean hasActiveHook(ServerPlayer player) {
+        return ACTIVE_HOOKS.containsKey(player.getUUID());
+    }
+
+    public static void finish(ServerPlayer player, FishingMinigameResult result) {
+        UUID hookId = ACTIVE_HOOKS.get(player.getUUID());
+        if (hookId == null) {
+            FishingMinigameFallback.finish(player, result);
+            return;
+        }
+        Entity entity = player.serverLevel().getEntities().get(hookId);
+        if (entity instanceof FishingMinigameHook hook) {
+            try {
+                hook.animalflee$finishMinigame(result);
+            } finally {
+                ACTIVE_HOOKS.remove(player.getUUID());
+            }
+        } else {
+            ACTIVE_HOOKS.remove(player.getUUID());
+        }
+    }
+
+    public static void clear(ServerPlayer player) {
+        ACTIVE_HOOKS.remove(player.getUUID());
+        FishingMinigameFallback.clear(player);
+    }
+
+    private static void sendOpen(ServerPlayer player) {
         PacketDistributor.sendToPlayer(player, new FishingMinigameOpenPacket(
                 Config.FISHING_MINIGAME_CATCH_WINDOW.get().floatValue(),
                 Config.FISHING_MINIGAME_CRIT_RATE.get().floatValue(),
                 Config.FISHING_MINIGAME_SPEED.get().floatValue(),
                 Config.FISHING_MINIGAME_SECONDS.get()
         ));
-    }
-
-    public static void finish(ServerPlayer player, FishingMinigameResult result) {
-        UUID hookId = ACTIVE_HOOKS.remove(player.getUUID());
-        if (hookId == null) {
-            return;
-        }
-        Entity entity = player.serverLevel().getEntities().get(hookId);
-        if (entity instanceof FishingMinigameHook hook) {
-            hook.animalflee$finishMinigame(result);
-        }
-    }
-
-    public static void clear(ServerPlayer player) {
-        ACTIVE_HOOKS.remove(player.getUUID());
     }
 }
